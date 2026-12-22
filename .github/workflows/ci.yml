@@ -1,0 +1,27 @@
+name: validate
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate JSON datasets and scorecards
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          files = [*sorted(pathlib.Path("payloads").glob("*.json")), pathlib.Path("scorecard-gridbolt.json"), pathlib.Path("results-live-compare.json")]
+          assert files, "No JSON files found"
+          for f in files:
+              data = json.loads(f.read_text())
+              assert isinstance(data, (dict, list)), f"Unexpected root in {f}"
+              print(f"OK {f} ({f.stat().st_size} B)")
+          PY
+      - name: Syntax-check Python runners
+        run: python3 -m py_compile run_mcp_http.py run_mcp_compare.py
