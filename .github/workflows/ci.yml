@@ -25,3 +25,16 @@ jobs:
           PY
       - name: Syntax-check Python runners
         run: python3 -m py_compile run_mcp_http.py run_mcp_compare.py
+      - name: Check README local links and assets
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          text = pathlib.Path("README.md").read_text(encoding="utf-8")
+          targets = re.findall(r'\]\(([^)]+)\)|<(?:img|source)\b[^>]*?\b(?:src|srcset)="([^"]+)"', text)
+          for a, b in targets:
+              ref = (a or b).split("#")[0].strip()
+              if not ref or ref.startswith(("http://", "https://", "mailto:")):
+                  continue
+              assert pathlib.Path(ref).exists(), f"Broken local link/asset in README: {ref}"
+              print(f"OK {ref}")
+          PY
